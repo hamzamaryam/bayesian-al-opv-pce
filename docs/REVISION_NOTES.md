@@ -49,7 +49,7 @@ The README and notebook now document the three-step "keep highest PCE" procedure
 
 ## Minor 2: Placeholders
 
-`config/benchmark_config.json` (new) is the machine-readable parameter file that the manuscript refers to, and the main script loads it. The README placeholders (`<REPO_URL>`, citation, contact, RAM and runtime) have been replaced. One item still needs the author: the original source of `train_test_combine.csv` (marked **TODO** in the README).
+`config/benchmark_config.json` (new) is the machine-readable parameter file that the manuscript refers to, and the main script loads it. The README placeholders (`<REPO_URL>`, citation, contact, RAM and runtime) have been replaced. The source of `train_test_combine.csv` is now cited in the README and the manuscript: Qiu, J., & Yang, X. (2026). *OPV-DB: a literature-mined organic photovoltaic device performance dataset* (Version 2.0.0) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.23951239.
 
 ## Other clean-up
 
@@ -62,5 +62,4 @@ The README and notebook now document the three-step "keep highest PCE" procedure
 
 ## Still recommended (author decision)
 
-* Add the citation or DOI of the source of `train_test_combine.csv` (README TODO).
 * Optionally, create a tagged GitHub release with a Zenodo DOI for the revised version and cite it in the Data and Software Availability section.
