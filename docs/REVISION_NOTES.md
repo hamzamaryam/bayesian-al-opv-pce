@@ -57,9 +57,10 @@ The README and notebook now document the three-step "keep highest PCE" procedure
 * `docs/paper_draft.md` has been removed. It was an outdated draft that repeated the corrected errors ("top-10 %", radius 2, path-based PF), and it remains in git history.
 * The machine-specific `prefix:` line has been removed from `environment.yml`.
 * `np.trapz` now falls back to `np.trapezoid`, for NumPy 2 compatibility.
+* `environment.yml` no longer lists `mordredcommunity==2.0.6`. `mordred_combined_df.csv` was generated on 11 Sep 2024 with Mordred 1.2.0 (the fork was installed in October 2024); Mordred 1.2.0 on Python 3.12 with `setuptools` reproduces the cached descriptors exactly (checked on the first 20 molecules, all 1,826 descriptors).
+* `src/make_supplementary_movies_revised.py` now also renders Movie S4 (`results/movies/figureS2_nlpd_per_seed_movie.mp4`), the animated per-seed NLPD of Figure S2.
 
 ## Still recommended (author decision)
 
 * Add the citation or DOI of the source of `train_test_combine.csv` (README TODO).
-* `environment.yml` installs both `mordred==1.2.0` and `mordredcommunity==2.0.6`, which provide the same `mordred` module. Confirm which one produced `mordred_combined_df.csv` and remove the other.
 * Optionally, create a tagged GitHub release with a Zenodo DOI for the revised version and cite it in the Data and Software Availability section.
