@@ -2,7 +2,7 @@
 """
 make_supplementary_movies.py
 ============================
-Generate three supplementary-information movies (720p) from the results
+Generate four supplementary-information movies (720p) from the results
 stored in ``al_results.json``.  Each movie is an animated version of one
 of the paper's result figures, and -- unlike the static figures, which
 overlay every representation at once -- each movie shows **one molecular
@@ -28,9 +28,18 @@ representation (fingerprint) at a time**, cycling through all of them:
                  progressively, mean +/- SD across the five seeds, with a
                  dashed line at the dataset maximum.
 
+    Movie 4  ->  figureS2_nlpd_per_seed_movie.mp4
+                 Animated version of Figure S2 (per-seed NLPD).  For each
+                 of the four representations shown in Figure S2 (MACCS,
+                 Morgan, Extended, Avalon), the NLPD trajectory of every
+                 seed (0-4) is drawn progressively on a logarithmic axis,
+                 with the dotted reference line at NLPD = 10.  A live
+                 read-out lists the current NLPD of each seed, and the
+                 seeds above NLPD = 10 are highlighted.
+
 Inputs
 ------
-* ``al_results.json`` (REQUIRED for all three movies) -- the benchmark
+* ``al_results.json`` (REQUIRED for all four movies) -- the benchmark
   results.  Expected structure::
 
       { "<Representation>": { "<seed>": { "discovery_curve":  [...100...],
@@ -43,10 +52,10 @@ Inputs
 * ``supplementary_dataset.csv`` (only needed for Movie 1) -- the curated
   dataset with a per-molecule ``PCE`` column (1,481 molecules).  This is
   the source of the Figure 1 histogram; the per-molecule PCE values are
-  NOT stored in al_results.json, so this file supplies them.  Movies 2
-  and 3 do not use it.
+  NOT stored in al_results.json, so this file supplies them.  Movies 2,
+  3 and 4 do not use it.
 
-All three movies are rendered at 1280 x 720 (720p).
+All four movies are rendered at 1280 x 720 (720p).
 
 Dependencies
 ------------
@@ -57,8 +66,9 @@ installation is required.)
 
 Usage
 -----
-    python make_supplementary_movies.py                 # all three movies
+    python make_supplementary_movies.py                 # all four movies
     python make_supplementary_movies.py --which 2 3     # only movies 2 & 3
+    python make_supplementary_movies.py --which 4       # only Movie 4 (Fig. S2)
     python make_supplementary_movies.py --fps 25 --frame-step 2   # faster
     python make_supplementary_movies.py \
         --json al_results.json --dataset supplementary_dataset.csv \
@@ -109,6 +119,11 @@ TOP10_THRESHOLD = 12.0                # PCE (%) defining the high-efficiency poo
 DEFAULT_FPS        = 20               # frames per second in the output mp4
 DEFAULT_FRAME_STEP = 1                # draw every k-th iteration (>=1)
 DEFAULT_HOLD       = 15               # extra frames held on each rep's final state
+
+# Figure S2 (per-seed NLPD) -- representations shown, in the same order as
+# the static figure produced by make_figures.plot_nlpd_per_seed().
+NLPD_REPS          = ["MACCS", "Morgan", "Extended", "Avalon"]
+NLPD_THRESHOLD     = 10.0             # dotted reference line in Figure S2
 
 
 # ==============================================================================
@@ -413,6 +428,97 @@ def render_movie3(results, out_path, reps, fps, frame_step, hold):
 
 
 # ==============================================================================
+# MOVIE 4 -- FIGURE S2 : PER-SEED NLPD (progressively drawn)
+# ==============================================================================
+
+def render_movie4(results, out_path, fps, frame_step, hold,
+                  nlpd_reps=NLPD_REPS):
+    """Animated Figure S2: per-seed NLPD trajectories (log axis), one
+    representation at a time, every seed drawn progressively.  Seed colours
+    (viridis) and the NLPD = 10 reference line match the static figure."""
+    reps = [r for r in nlpd_reps
+            if r in results and _stack(results, r, "calibration_curve") is not None]
+    if not reps:
+        print("  [Movie 4] no NLPD (calibration_curve) data found -- skipped")
+        return
+
+    # Common log-scale y-limits across all shown representations (the static
+    # figure uses sharey=True, so the movie does too).
+    all_vals = np.concatenate(
+        [_stack(results, r, "calibration_curve").ravel() for r in reps])
+    all_vals = all_vals[np.isfinite(all_vals) & (all_vals > 0)]
+    y_lo = 10 ** (np.log10(all_vals.min()) - 0.12)
+    y_hi = 10 ** (np.log10(all_vals.max()) + 0.25)
+
+    writer = open_writer(out_path, fps)
+    for rep in reps:
+        seeds = sorted(results[rep].keys(), key=lambda s: int(s))
+        seeds = [s for s in seeds if results[rep][s].get("calibration_curve")]
+        curves = np.asarray([results[rep][s]["calibration_curve"] for s in seeds],
+                            dtype=float)
+        n_iter = curves.shape[1]
+        x = np.arange(1, n_iter + 1)
+        seed_cols = plt.cm.viridis(np.linspace(0, 0.9, 5))
+
+        steps = list(range(1, n_iter + 1, frame_step))
+        if steps[-1] != n_iter:
+            steps.append(n_iter)
+        steps += [n_iter] * hold
+
+        # Same 1280x720 canvas, but the plot is narrowed so the legend and
+        # the live per-seed read-out sit in a side panel and never cover
+        # the curves.
+        fig = plt.figure(figsize=(FIG_W_IN, FIG_H_IN), dpi=FIG_DPI)
+        ax = fig.add_axes([0.08, 0.12, 0.70, 0.78])
+        side = fig.add_axes([0.80, 0.12, 0.19, 0.78])
+        for t in steps:
+            ax.clear()
+            side.clear()
+            side.axis("off")
+            ax.axhline(NLPD_THRESHOLD, color="gray", ls=":", lw=1.4,
+                       label=f"NLPD = {NLPD_THRESHOLD:g}")
+            n_above = 0
+            for j, s in enumerate(seeds):
+                c = seed_cols[j % 5]
+                y = curves[j]
+                ax.plot(x[:t], y[:t], color=c, lw=2.0, label=f"seed {s}")
+                ax.plot([x[t - 1]], [y[t - 1]], marker="o", color=c,
+                        markersize=7)
+                above = y[t - 1] > NLPD_THRESHOLD
+                n_above += int(above)
+                side.text(0.02, 0.50 - 0.065 * j,
+                          f"seed {s}: {y[t-1]:8.2f}" + (" *" if above else ""),
+                          transform=side.transAxes, va="top", fontsize=12,
+                          color=c, family="monospace", fontweight="bold")
+            side.text(0.02, 0.58, "Current NLPD", transform=side.transAxes,
+                      va="top", fontsize=12, fontweight="bold", color="0.25")
+            side.text(0.02, 0.50 - 0.065 * len(seeds) - 0.02,
+                      f"{n_above} of {len(seeds)} seeds above\n"
+                      f"NLPD = {NLPD_THRESHOLD:g}  (*)",
+                      transform=side.transAxes, va="top", fontsize=11,
+                      color="0.35")
+
+            ax.set_yscale("log")
+            ax.set_xlim(0, n_iter)
+            ax.set_ylim(y_lo, y_hi)
+            ax.set_xlabel("Oracle Calls (Active Learning Iterations)", fontsize=13)
+            ax.set_ylabel("NLPD on unlabeled pool (log scale)", fontsize=13)
+            ax.set_title(
+                f"Figure S2  |  Per-seed NLPD -- {rep}   "
+                f"(iteration {t}/{n_iter})",
+                fontsize=14, fontweight="bold")
+            ax.grid(True, which="major", alpha=0.25, ls="--")
+            handles, labels = ax.get_legend_handles_labels()
+            side.legend(handles, labels, loc="upper left", fontsize=11,
+                        bbox_to_anchor=(0.0, 1.0), frameon=True)
+            writer.append_data(grab_frame(fig))
+        plt.close(fig)
+        print(f"  [Movie 4] {rep} done")
+    writer.close()
+    print(f"Saved -> {out_path}")
+
+
+# ==============================================================================
 # MAIN
 # ==============================================================================
 
@@ -427,9 +533,9 @@ def main():
                              "Movie 1 (default: supplementary_dataset.csv)")
     parser.add_argument("--outdir", default=".",
                         help="output directory (default: current directory)")
-    parser.add_argument("--which", nargs="+", type=int, default=[1, 2, 3],
-                        choices=[1, 2, 3],
-                        help="which movies to render (default: 1 2 3)")
+    parser.add_argument("--which", nargs="+", type=int, default=[1, 2, 3, 4],
+                        choices=[1, 2, 3, 4],
+                        help="which movies to render (default: 1 2 3 4)")
     parser.add_argument("--fps", type=int, default=DEFAULT_FPS,
                         help=f"frames per second (default: {DEFAULT_FPS})")
     parser.add_argument("--frame-step", type=int, default=DEFAULT_FRAME_STEP,
@@ -476,6 +582,12 @@ def main():
         render_movie3(results,
                       outdir / "figure3_best_pce_movie.mp4",
                       reps, args.fps, args.frame_step, args.hold)
+
+    if 4 in args.which:
+        print("Rendering Movie 4 (Figure S2 -- per-seed NLPD) ...")
+        render_movie4(results,
+                      outdir / "figureS2_nlpd_per_seed_movie.mp4",
+                      args.fps, args.frame_step, args.hold)
 
     print("\nDone. Movies written to", outdir.resolve())
 

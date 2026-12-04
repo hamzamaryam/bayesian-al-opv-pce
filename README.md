@@ -54,7 +54,7 @@ Because of the cap, APF, Avalon and PF retain less than 95 % of their variance. 
 ├── src/
 │   ├── active_learning_benchmark_700dpi.py   # MAIN PIPELINE – produced results/
 │   ├── make_figures.py                       # Re-draws all figures from results/al_results.json (no AL re-run)
-│   ├── make_supplementary_movies_revised.py  # Supplementary movies S1–S3
+│   ├── make_supplementary_movies_revised.py  # Supplementary movies S1–S4
 │   ├── verify_features.py                    # Feature provenance / cache audit
 │   └── legacy/                               # Superseded scripts (kept for audit, not used)
 ├── notebooks/
@@ -94,10 +94,12 @@ conda activate active_learning
 A minimal pip alternative:
 
 ```bash
-pip install numpy==1.26.4 pandas==2.2.2 scipy==1.14.1 scikit-learn==1.5.1 matplotlib==3.9.2 rdkit==2024.3.5 mordred==1.2.0
+pip install numpy==1.26.4 pandas==2.2.2 scipy==1.14.1 scikit-learn==1.5.1 matplotlib==3.9.2 rdkit==2024.3.5 mordred==1.2.0 setuptools==73.0.1
 pip install torch==2.4.1 torch_geometric==2.6.0
 pip install imageio imageio-ffmpeg   # optional: supplementary movies
 ```
+
+Mordred 1.2.0 imports `distutils`, which Python 3.12 no longer ships; `setuptools` provides it. `mordred_combined_df.csv` was generated with Mordred 1.2.0 (not the `mordredcommunity` fork).
 
 ## Reproducing the paper
 
@@ -117,7 +119,7 @@ pip install imageio imageio-ffmpeg   # optional: supplementary movies
 
    This produces Figure 1 (`pce_histogram`), Figure 2 (`mean_discovery_curves`), Figure 3 (`mean_best_pce_discovered`), Figure 4 (`calibration_curves`: mean and median NLPD over seeds, log axis) and Figure S2 (`nlpd_per_seed`).
 
-3. **Supplementary movies**:
+3. **Supplementary movies** S1–S4 (S1–S3 animate Figures 1–3, S4 animates Figure S2; add `--which 4` to render only S4):
 
    ```bash
    python src/make_supplementary_movies_revised.py --json results/al_results.json --dataset results/supplementary_dataset.csv --outdir results/movies
