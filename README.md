@@ -44,7 +44,7 @@ Because of the cap, APF, Avalon and PF retain less than 95 % of their variance. 
 ├── data/
 │   ├── raw/
 │   │   ├── First_Database.csv         # 1,558 donor:acceptor device records (320 donors, 763 acceptors) with literature reference ("Ref.")
-│   │   └── train_test_combine.csv     # 944 molecule–PCE records (912 unique SMILES)
+│   │   └── train_test_combine.csv     # 944 molecule–PCE records (912 unique SMILES), from OPV-DB v2.0.0 (Zenodo)
 │   ├── processed/
 │   │   ├── Combined_df.csv            # 1,481 molecules: [index, SMILES, PCE]
 │   │   └── combined_df.smi
@@ -72,13 +72,17 @@ Because of the cap, APF, Avalon and PF retain less than 95 % of their variance. 
 
 ## Dataset construction (`notebooks/Active_Learning_Data_Generation.ipynb`)
 
-1. **`train_test_combine.csv`** (944 records). Rows with an identical SMILES string are collapsed into the row with the **highest PCE**, leaving 912.
+1. **`train_test_combine.csv`** (944 records, taken from OPV-DB v2.0.0; source below). Rows with an identical SMILES string are collapsed into the row with the **highest PCE**, leaving 912.
 2. **`First_Database.csv`** (1,558 donor:acceptor device records). The **acceptor** SMILES and the device PCE are kept. Rows with an identical acceptor SMILES are collapsed into the **highest PCE** over all donors and devices, leaving 763.
 3. The two tables are concatenated (1,675 rows), and every SMILES is converted to **RDKit canonical** form. This reveals 194 duplicate structures, which are again collapsed into the **highest PCE**, leaving **1,481** unique molecules.
 
 Each molecule's label is therefore the **best PCE reported for any device containing it**. It is not an average, and it does not encode the donor partner or the processing conditions.
 
-> **TODO (author):** cite the original publication or database from which `train_test_combine.csv` was compiled. `First_Database.csv` already records a reference for each device.
+**Data sources.** `train_test_combine.csv` was taken from OPV-DB:
+
+> Qiu, J., & Yang, X. (2026). *OPV-DB: a literature-mined organic photovoltaic device performance dataset* (Version 2.0.0) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.23951239
+
+`First_Database.csv` records the literature reference of each device in its `Ref.` column. If you use the dataset, please cite OPV-DB as well as this work.
 
 ## Installation
 
